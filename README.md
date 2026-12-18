@@ -39,7 +39,7 @@ title, without the legacy XDK — on **Windows, Linux, or macOS**.
   SDK / host-tools / docs folders, launch xbWatson and Xbox Neighborhood, and read the docs.
 - **Component management** — see installed-vs-available versions of the SDK, docs,
   host tools, and samples, and update any of them (or all) with one click.
-- **One-click setup** — downloads the SDK, host tools, documentation, the Zig
+- **One-click setup** — downloads the SDK, host tools, documentation, the RXDK LLVM
   toolchain, and the .NET runtime into the RXDK data folder.
 - **Prebuilt XBE debugging** — attach the debugger to an existing `.xbe` + `.pdb`,
   no rebuild required.
@@ -49,7 +49,7 @@ title, without the legacy XDK — on **Windows, Linux, or macOS**.
 
 1. Install the extension and reload.
 2. Open the **RXDK** sidebar (Activity Bar) and run **Complete Setup** to install the
-   prerequisites (SDK, host tools, docs, Zig, .NET).
+   prerequisites (SDK, host tools, docs, LLVM, .NET).
 3. **New Project** (or **Open Sample**) → choose a template and a parent folder.
 4. Set your devkit IP in the sidebar (**Devkit ▸ Set Xbox IP / Hostname**), then press
    **F5** to build, deploy, and debug.
