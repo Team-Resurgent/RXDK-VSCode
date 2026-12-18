@@ -11,8 +11,8 @@
 #   2. Host tools (imagebld, xdvdfs, xbcp, xbox-launch, xboxdbg-bridge, xbwatson)
 #      for THIS platform, downloaded latest into the staged tools root
 #   3. RXDK-SDK headers/libs cloned into the staged SDK root
-#   4. A status check for Zig and the .NET runtime (installed by the extension
-#      prerequisites panel, or provided on PATH)
+#   4. A status check for the RXDK LLVM toolchain and the .NET runtime (installed
+#      by the extension prerequisites panel)
 param(
     [string]$ExtensionRoot = (Join-Path $PSScriptRoot '..'),
     [switch]$Force
@@ -146,10 +146,23 @@ if ($Force -and (Test-Path -LiteralPath (Join-Path $sdkRoot '.git'))) {
     Write-Host "  OK: SDK present" -ForegroundColor DarkGray
 }
 
-# --- 4. Zig + .NET status (installed by the extension prereq panel or PATH) --
+# --- 4. LLVM + .NET status (installed by the extension prereq panel) ---------
+# Mirrors src/llvmRuntime.ts resolveLlvmRoot: RXDK_LLVM, else the managed install.
 Write-Host "`n[4/4] toolchain status" -ForegroundColor Cyan
-$zig = Get-Command zig -ErrorAction SilentlyContinue
-Write-Host ("  Zig:  {0}" -f $(if ($zig) { 'on PATH' } else { 'not on PATH (installed by the RXDK prerequisites panel)' }))
+$clangExe = if (Test-IsWindows) { 'clang.exe' } else { 'clang' }
+$llvmRoot = $null
+if ($env:RXDK_LLVM) {
+    if (Test-Path -LiteralPath (Join-Path $env:RXDK_LLVM "bin/$clangExe")) { $llvmRoot = $env:RXDK_LLVM }
+} else {
+    $llvmBase = Get-DefaultStaged 'llvm'
+    $candidates = @($llvmBase)
+    if (Test-Path -LiteralPath $llvmBase) {
+        $candidates += Get-ChildItem -LiteralPath $llvmBase -Directory | ForEach-Object FullName
+    }
+    $llvmRoot = $candidates | Where-Object { Test-Path -LiteralPath (Join-Path $_ "bin/$clangExe") } |
+        Select-Object -First 1
+}
+Write-Host ("  LLVM: {0}" -f $(if ($llvmRoot) { $llvmRoot } else { 'not installed (installed by the RXDK prerequisites panel)' }))
 $dotnet = Get-Command dotnet -ErrorAction SilentlyContinue
 Write-Host ("  .NET: {0}" -f $(if ($dotnet) { 'on PATH' } else { 'not on PATH (installed by the RXDK prerequisites panel)' }))
 
