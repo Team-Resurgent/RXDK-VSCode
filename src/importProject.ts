@@ -186,14 +186,14 @@ async function findMsBuildExe(): Promise<string | undefined> {
 
 /**
  * Cheap textual check: does the .vcxproj declare at least one ProjectConfiguration whose Platform
- * is "Xbox"? Only the RXDK "Xbox" platform (installed by RXDK for Visual Studio) uses that name, so
+ * is "Xbox.x86" or "Xbox"? Only the RXDK platforms (installed by RXDK for Visual Studio) use those names, so
  * this is a reliable signal that doesn't require MSBuild or the platform to be installed just to
  * check -- mirrors VcxprojDeclaresXboxPlatform in RxdkVs.Package/Commands/RxdkCommands.cs.
  */
-function vcxprojDeclaresXboxPlatform(vcxprojText: string): boolean {
+function vcxprojXboxPlatform(vcxprojText: string): string | undefined {
     const group = /<ItemGroup[^>]*Label="ProjectConfigurations"[^>]*>[\s\S]*?<\/ItemGroup>/i.exec(vcxprojText);
     const scope = group ? group[0] : vcxprojText;
-    return /<Platform>\s*Xbox\s*<\/Platform>/i.test(scope);
+    return /<Platform>\s*(Xbox(?:\.x86)?)\s*<\/Platform>/i.exec(scope)?.[1];
 }
 
 /**
@@ -241,7 +241,8 @@ async function generateOne(
         output.appendLine(`RXDK: could not read ${vcxprojPath}: ${err instanceof Error ? err.message : err}`);
         return 'failed';
     }
-    if (!vcxprojDeclaresXboxPlatform(vcxprojText)) {
+    const platform = vcxprojXboxPlatform(vcxprojText);
+    if (!platform) {
         return 'not-rxdk';
     }
 
@@ -266,7 +267,7 @@ async function generateOne(
     output.appendLine(`RXDK: generating rxdk.project.json for ${projectName} from ${vcxprojPath}`);
     const result = await runStreamed(
         msbuild,
-        [vcxprojPath, '/t:RxdkGenerateProjectJson', '/p:Platform=Xbox', '/p:Configuration=Release', '/nologo', '/v:minimal'],
+        [vcxprojPath, '/t:RxdkGenerateProjectJson', `/p:Platform=${platform}`, '/p:Configuration=Release', '/nologo', '/v:minimal'],
         { output, cwd: projectRoot }
     );
     if (result.exitCode !== 0 || !fs.existsSync(manifestPath)) {
@@ -313,8 +314,8 @@ export async function importVs20xxProject(output: vscode.OutputChannel): Promise
         const outcome = await generateOne(selected, msbuild, output, 'ask');
         if (outcome === 'not-rxdk') {
             vscode.window.showErrorMessage(
-                `${path.basename(selected)} doesn't look like an RXDK VS20XX project (no Debug|Xbox / ` +
-                    `Release|Xbox configuration found). RXDK Xbox projects declare that platform in ` +
+                `${path.basename(selected)} doesn't look like an RXDK VS20XX project (no Xbox.x86 or ` +
+                    `Xbox configuration found). RXDK Xbox projects declare that platform in ` +
                     `Configuration Manager -- if this is meant to be one, re-add it from an RXDK project template.`
             );
             return;
